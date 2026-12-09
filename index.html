@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Armhävningar</title>
+<meta name="theme-color" content="#111315">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Armhävningar">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#111315;--card:#1b1e21;--line:#2a2e33;--ink:#f2f2ee;--muted:#8d939a;--accent:#ff6a3d;--accent2:#ff8a63;--green:#5ccf8a;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;}
+body{padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom));min-height:100vh;}
+button{font:inherit;color:inherit;cursor:pointer;}
+.wrap{max-width:520px;margin:0 auto;padding:20px 16px;}
+
+/* Räknare */
+.date{text-align:center;color:var(--muted);font-size:15px;margin-top:8px;}
+.count{text-align:center;font-size:120px;font-weight:800;line-height:1;margin:28px 0 4px;font-variant-numeric:tabular-nums;letter-spacing:-.03em;}
+.count.bump{animation:bump .25s ease;}
+@keyframes bump{40%{transform:scale(1.08);color:var(--accent2)}}
+.label{text-align:center;color:var(--muted);font-size:15px;}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:36px;}
+.add{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:30px 0;font-size:34px;font-weight:700;}
+.add:active{background:var(--accent);border-color:var(--accent);transform:scale(.97);}
+.add.big{background:var(--accent);border-color:var(--accent);}
+.add.big:active{background:var(--accent2);}
+.undo{display:block;margin:22px auto 0;background:none;border:none;color:var(--muted);font-size:15px;padding:8px 14px;}
+.undo:disabled{opacity:.3;}
+.log{margin-top:18px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6;}
+
+/* Statistik */
+h1{font-size:28px;margin:8px 0 18px;}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;}
+.tile .v{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;}
+.tile .k{font-size:13px;color:var(--muted);margin-top:2px;}
+.tile.wide{grid-column:span 2;}
+h2{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:26px 2px 10px;font-weight:600;}
+.chart{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 12px 10px;}
+.bars{display:flex;align-items:flex-end;gap:4px;height:140px;}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;}
+.bar i{display:block;width:100%;background:var(--accent);border-radius:4px 4px 2px 2px;min-height:2px;}
+.bar.zero i{background:var(--line);}
+.bar.today i{background:var(--green);}
+.bar b{font-size:10px;color:var(--muted);font-weight:500;margin-bottom:3px;min-height:12px;}
+.axis{display:flex;gap:4px;margin-top:6px;}
+.axis span{flex:1;text-align:center;font-size:10px;color:var(--muted);}
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;}
+.row{display:flex;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--line);font-size:16px;}
+.row:last-child{border-bottom:none;}
+.row span:first-child{color:var(--muted);}
+.row b{font-variant-numeric:tabular-nums;}
+.empty{padding:22px;text-align:center;color:var(--muted);}
+.seg{display:flex;gap:6px;margin-bottom:10px;}
+.seg button{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px;color:var(--muted);}
+.seg button.on{color:var(--ink);border-color:var(--accent);}
+
+/* Flikar */
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(17,19,21,.94);backdrop-filter:blur(10px);
+  border-top:1px solid var(--line);padding:8px 0 calc(8px + env(safe-area-inset-bottom));}
+.tabs a{flex:1;text-align:center;color:var(--muted);text-decoration:none;font-size:13px;font-weight:600;padding:6px 0;}
+.tabs a svg{display:block;margin:0 auto 3px;width:24px;height:24px;}
+.tabs a.on{color:var(--accent);}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<nav class="tabs">
+  <a href="#" id="tabCount"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Räkna</a>
+  <a href="#statistik" id="tabStats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>Statistik</a>
+</nav>
+
+<script>
+/* ---------- Data (sparas bara i den här telefonen) ---------- */
+const KEY = "armhav-v1";
+// { days: { "2026-12-09": [ { t: tidsstämpel, n: antal }, ... ] } }
+let data = { days: {} };
+try { const raw = localStorage.getItem(KEY); if (raw) data = JSON.parse(raw); } catch {}
+if (!data.days) data.days = {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} };
+
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const sumDay = k => (data.days[k] || []).reduce((s, e) => s + e.n, 0);
+const fmt = n => n.toLocaleString("sv-SE");
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const longDate = d => cap(d.toLocaleDateString("sv-SE", { weekday: "long", day: "numeric", month: "long" }));
+const shortDate = d => cap(d.toLocaleDateString("sv-SE", { weekday: "short", day: "numeric", month: "short" }));
+
+function add(n) {
+  const k = dayKey();
+  (data.days[k] ||= []).push({ t: Date.now(), n });
+  save(); render(true);
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+function undo() {
+  const k = dayKey(), list = data.days[k];
+  if (!list?.length) return;
+  list.pop(); if (!list.length) delete data.days[k];
+  save(); render();
+}
+
+/* ---------- Räknare ---------- */
+function viewCount(bump) {
+  const k = dayKey(), today = sumDay(k), list = data.days[k] || [];
+  const last = list.slice(-6).reverse().map(e => `+${e.n} kl ${new Date(e.t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" })}`);
+  return `
+    <div class="date">${longDate(new Date())}</div>
+    <div class="count ${bump ? "bump" : ""}">${fmt(today)}</div>
+    <div class="label">armhävningar idag</div>
+    <div class="btns">
+      ${[1, 5, 10, 20].map(n => `<button class="add ${n === 20 ? "big" : ""}" data-add="${n}">+${n}</button>`).join("")}
+    </div>
+    <button class="undo" data-act="undo" ${list.length ? "" : "disabled"}>↶ Ångra senaste${list.length ? ` (+${list[list.length - 1].n})` : ""}</button>
+    ${last.length ? `<div class="log">${last.join("<br>")}</div>` : ""}`;
+}
+
+/* ---------- Statistik ---------- */
+let range = 14;
+function stats() {
+  const keys = Object.keys(data.days).filter(k => sumDay(k) > 0).sort();
+  const total = keys.reduce((s, k) => s + sumDay(k), 0);
+  const now = new Date(), todayK = dayKey(now);
+  // Veckan börjar på måndag
+  const monday = new Date(now); monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const weekK = dayKey(monday), monthK = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-01`;
+  const week = keys.filter(k => k >= weekK).reduce((s, k) => s + sumDay(k), 0);
+  const month = keys.filter(k => k >= monthK).reduce((s, k) => s + sumDay(k), 0);
+  let best = null; keys.forEach(k => { if (!best || sumDay(k) > best[1]) best = [k, sumDay(k)]; });
+  // Svit: dagar i rad bakåt från idag (eller igår om idag är tom)
+  let streak = 0; const d = new Date(now);
+  if (!sumDay(todayK)) d.setDate(d.getDate() - 1);
+  while (sumDay(dayKey(d)) > 0) { streak++; d.setDate(d.getDate() - 1); }
+  return { keys, total, week, month, best, streak, today: sumDay(todayK), avg: keys.length ? Math.round(total / keys.length) : 0 };
+}
+
+function viewStats() {
+  const s = stats();
+  const days = [];
+  for (let i = range - 1; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+  const max = Math.max(1, ...days.map(d => sumDay(dayKey(d))));
+  const every = range > 14 ? 5 : range > 7 ? 2 : 1;
+  return `
+    <h1>Statistik</h1>
+    <div class="tiles">
+      <div class="tile"><div class="v">${fmt(s.today)}</div><div class="k">Idag</div></div>
+      <div class="tile"><div class="v">${fmt(s.week)}</div><div class="k">Denna vecka</div></div>
+      <div class="tile"><div class="v">${fmt(s.month)}</div><div class="k">Denna månad</div></div>
+      <div class="tile"><div class="v">${fmt(s.total)}</div><div class="k">Totalt</div></div>
+      <div class="tile"><div class="v">${s.best ? fmt(s.best[1]) : "–"}</div><div class="k">Bästa dag${s.best ? ` · ${shortDate(fromKey(s.best[0]))}` : ""}</div></div>
+      <div class="tile"><div class="v">${fmt(s.avg)}</div><div class="k">Snitt per träningsdag</div></div>
+      <div class="tile"><div class="v">${s.streak}</div><div class="k">Dagar i rad</div></div>
+      <div class="tile"><div class="v">${s.keys.length}</div><div class="k">Träningsdagar</div></div>
+    </div>
+
+    <h2>Per dag</h2>
+    <div class="seg">${[7, 14, 30].map(n => `<button data-range="${n}" class="${n === range ? "on" : ""}">${n} dagar</button>`).join("")}</div>
+    <div class="chart">
+      <div class="bars">${days.map(d => { const v = sumDay(dayKey(d));
+        return `<div class="bar ${v ? "" : "zero"} ${dayKey(d) === dayKey() ? "today" : ""}">${range <= 14 && v ? `<b>${v}</b>` : "<b></b>"}<i style="height:${v / max * 100}%"></i></div>`; }).join("")}</div>
+      <div class="axis">${days.map((d, i) => `<span>${(range - 1 - i) % every === 0 ? d.getDate() : ""}</span>`).join("")}</div>
+    </div>
+
+    <h2>Historik</h2>
+    <div class="list">${s.keys.length ? s.keys.slice().reverse().map(k =>
+      `<div class="row"><span>${shortDate(fromKey(k))}</span><b>${fmt(sumDay(k))}</b></div>`).join("")
+      : `<div class="empty">Inga armhävningar loggade än</div>`}</div>`;
+}
+
+/* ---------- Rendering ---------- */
+const $app = document.getElementById("app");
+function render(bump) {
+  const stats = location.hash === "#statistik";
+  $app.innerHTML = stats ? viewStats() : viewCount(bump);
+  document.getElementById("tabCount").classList.toggle("on", !stats);
+  document.getElementById("tabStats").classList.toggle("on", stats);
+}
+$app.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.add) add(+b.dataset.add);
+  else if (b.dataset.act === "undo") undo();
+  else if (b.dataset.range) { range = +b.dataset.range; render(); }
+});
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+// Byt dag automatiskt om appen ligger öppen över midnatt.
+let shownDay = dayKey();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { shownDay = dayKey(); render(); } });
+setInterval(() => { if (dayKey() !== shownDay) { shownDay = dayKey(); render(); } }, 30000);
+// Be webbläsaren att inte rensa datan automatiskt.
+navigator.storage?.persist?.();
+render();
+</script>
+</body>
+</html>
